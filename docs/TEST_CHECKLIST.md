@@ -13,6 +13,8 @@ Run these checks in the Unity Editor before calling the prototype playable.
 - Space makes the ball jump while grounded.
 - Hold the right mouse button and move the mouse to rotate the camera.
 - Camera follows smoothly and does not pass through arena props.
+- Moving the ball paints new ground cells orange.
+- The BOYALI ALAN counter increases only when a new cell is claimed.
 
 ## Android touch
 - Build and install on a physical Android device.
@@ -23,5 +25,5 @@ Run these checks in the Unity Editor before calling the prototype playable.
 
 ## Known limitations
 - Arena props are temporary primitive shapes.
-- No territory painting, AI opponents, power-ups, world streaming or multiplayer yet.
+- Territory painting is currently a simple single-player trail: no teams, contested cells, AI opponents, power-ups, world streaming or multiplayer yet.
 - On-screen controls and physics have not yet been validated in Unity Editor or on a device.
