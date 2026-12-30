@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
@@ -21,7 +22,7 @@ public static class BuildAndroid
         Directory.CreateDirectory("Build/Android");
         var options = new BuildPlayerOptions
         {
-            scenes = System.Array.FindAll(scenes, s => s.enabled).Select(s => s.path).ToArray(),
+            scenes = scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),
             locationPathName = "Build/Android/ColorArena3D.apk",
             target = BuildTarget.Android,
             options = BuildOptions.None
@@ -30,7 +31,7 @@ public static class BuildAndroid
         var report = BuildPipeline.BuildPlayer(options);
         if (report.summary.result != BuildResult.Succeeded)
             throw new System.Exception("Android build failed: " + report.summary.result);
-        
+
         Debug.Log("APK created: " + options.locationPathName);
     }
 }
