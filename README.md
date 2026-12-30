@@ -21,11 +21,14 @@ A mobile-first Unity 3D rolling-ball arena prototype.
 4. Open the project and let Unity import assets.
 5. Open `Assets/Scenes/Main.unity` and press Play.
 
-The first prototype creates its arena and player at runtime. It is a foundation, not a finished game. Android builds and device performance still need testing on a real device.
+The first prototype creates its arena and player at runtime. It includes a visible mobile joystick and jump control. It is a foundation, not a finished game. Android builds and device performance still need testing on a real device.
+
+## Input setup
+- The current controls use Unity's legacy `Input` API (`Input.GetAxis` and `Input.touchCount`). In **Edit > Project Settings > Player > Other Settings**, set **Active Input Handling** to **Input Manager (Old)** or **Both**. Restart the Editor if Unity asks.
 
 ## Controls
 - Desktop: WASD / arrow keys to move, Space to jump, mouse to look.
-- Touch: left virtual stick area to move, right side drag to look, Jump button to jump.
+- Touch: visible joystick at bottom-left to move, drag the right side to look, and the JUMP button at bottom-right.
 
 ## Project structure
 - `Assets/Scripts/Core`: bootstrap and runtime setup.
