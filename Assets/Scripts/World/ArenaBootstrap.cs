@@ -4,11 +4,13 @@ public sealed class ArenaBootstrap : MonoBehaviour
 {
     [SerializeField] private int arenaSize = 200;
     [SerializeField] private float groundThickness = 2f;
+    private Transform playerBall;
 
     private void Start()
     {
         BuildArena();
         BuildPlayer();
+        BuildTerritory();
         BuildLighting();
     }
 
@@ -53,6 +55,7 @@ public sealed class ArenaBootstrap : MonoBehaviour
     {
         GameObject ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         ball.name = "Player Ball";
+        playerBall = ball.transform;
         ball.transform.position = new Vector3(0f, 2f, 0f);
         ball.transform.localScale = Vector3.one;
         ApplyMaterial(ball, new Color(0.95f, 0.55f, 0.12f));
@@ -74,6 +77,12 @@ public sealed class ArenaBootstrap : MonoBehaviour
 
         MobileInput input = gameObject.AddComponent<MobileInput>();
         input.Configure(controller, rig);
+    }
+
+    private void BuildTerritory()
+    {
+        TerritoryPainter painter = gameObject.AddComponent<TerritoryPainter>();
+        painter.Initialize(playerBall, arenaSize);
     }
 
     private void BuildLighting()
