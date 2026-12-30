@@ -7,7 +7,8 @@ A mobile-first Unity 3D rolling-ball arena prototype.
 - Physics-driven rolling ball.
 - Runtime-generated 200 x 200 metre test arena.
 - Mobile-friendly on-screen movement and jump controls.
-- Foundation for later territory painting, AI opponents and streamed world chunks.
+- Basic territory painting: the ball claims each 2 x 2 metre grid cell it rolls over.
+- Foundation for AI opponents and streamed world chunks.
 
 ## Unity
 - Target editor: Unity 6 LTS (6000.0.x)
@@ -39,7 +40,7 @@ The first prototype creates its arena and player at runtime. It includes a visib
 ## Roadmap
 1. Playable movement + camera prototype.
 2. Arena art pass and environment props.
-3. Territory painting and scoring.
+3. Expand territory painting with teams, contested cells and scoring.
 4. AI opponents and power-ups.
 5. Chunk streaming for larger maps.
 6. Android profiling and optimization.
