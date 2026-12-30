@@ -8,7 +8,7 @@ OcclusionCullingSettings:
     smallestOccluder: 5
     smallestHole: 0.25
     backfaceThreshold: 100
-  m_SceneGUID: 00000000000000000000000000000000
+  m_SceneGUID: 4a8b5c1d7e2f4a6b9c0d1e2f3a4b5c6d
   m_OcclusionCullingData: {fileID: 0}
 --- !u!104 &2
 RenderSettings:
@@ -99,3 +99,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9f35e2a8e7e448d8bfa3d7d2e4d1a001, type: 3}
   m_Name:
   m_EditorClassIdentifier:
+--- !u!1660057539 &9223372036854775807
+SceneRoots:
+  m_Roots:
+  - {fileID: 1001}
