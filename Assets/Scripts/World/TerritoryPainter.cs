@@ -9,6 +9,7 @@ public sealed class TerritoryPainter : MonoBehaviour
     private bool[] paintedCells;
     private Transform player;
     private int paintedCount;
+    private GUIStyle hudStyle;
     private readonly Color playerColor = new Color(1f, 0.48f, 0.08f, 1f);
     private readonly Color neutralColor = new Color(0.18f, 0.28f, 0.2f, 1f);
 
@@ -33,7 +34,7 @@ public sealed class TerritoryPainter : MonoBehaviour
 
         GameObject overlay = GameObject.CreatePrimitive(PrimitiveType.Plane);
         overlay.name = "Territory Paint Surface";
-        overlay.transform.position = new Vector3(0f, 1.015f, 0f);
+        overlay.transform.position = new Vector3(0f, 0.015f, 0f);
         overlay.transform.localScale = new Vector3(arenaSize / 10f, 1f, arenaSize / 10f);
         Collider overlayCollider = overlay.GetComponent<Collider>();
         if (overlayCollider) Destroy(overlayCollider);
@@ -67,11 +68,15 @@ public sealed class TerritoryPainter : MonoBehaviour
     {
         if (paintedCells == null) return;
 
-        GUIStyle style = new GUIStyle(GUI.skin.box);
-        style.fontSize = 20;
-        style.fontStyle = FontStyle.Bold;
-        style.normal.textColor = Color.white;
+        if (hudStyle == null)
+        {
+            hudStyle = new GUIStyle(GUI.skin.box);
+            hudStyle.fontSize = 20;
+            hudStyle.fontStyle = FontStyle.Bold;
+            hudStyle.normal.textColor = Color.white;
+        }
+
         GUI.Box(new Rect((Screen.width - 210f) * 0.5f, 18f, 210f, 42f),
-            "BOYALI ALAN: " + paintedCount, style);
+            "BOYALI ALAN: " + paintedCount, hudStyle);
     }
 }
