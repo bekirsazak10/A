@@ -123,7 +123,8 @@ function update(dt){
  if(keys.has('w')||keys.has('arrowup'))az-=1;if(keys.has('s')||keys.has('arrowdown'))az+=1;
  let m=Math.hypot(ax,az);if(m>1){ax/=m;az/=m}
  me.vx+=(ax*19-me.vx*3.6)*dt;me.vz+=(az*19-me.vz*3.6)*dt;
- if(jumpQueued){if(me.jumpY<=0){me.jumpV=8.5}jumpQueued=false}\n if(me.jumpY>0||me.jumpV>0){me.jumpY+=me.jumpV*dt;me.jumpV-=20*dt;if(me.jumpY<=0){me.jumpY=0;me.jumpV=0}}
+ if(jumpQueued){if(me.jumpY<=0){me.jumpV=8.5}jumpQueued=false}
+ if(me.jumpY>0||me.jumpV>0){me.jumpY+=me.jumpV*dt;me.jumpV-=20*dt;if(me.jumpY<=0){me.jumpY=0;me.jumpV=0}}
  balls.forEach((b,i)=>{
   if(i>0)aiMove(b,dt,i);
   b.x+=b.vx*dt;b.z+=b.vz*dt;
