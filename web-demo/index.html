@@ -113,7 +113,7 @@ function aiMove(b,dt,i){
  let tx=b.x+Math.cos(b.dir)*8,tz=b.z+Math.sin(b.dir)*8;
  if(tx<5||tx>95||tz<5||tz>95)b.dir+=Math.PI*.8;
  let ax=Math.cos(b.dir),az=Math.sin(b.dir);
- b.vx+=(ax*13-b.vx*2.5)*dt;b.vz+=(az*13-b.vz*2.5)*dt;
+ b.vx+=(ax*23-b.vx*2.5)*dt;b.vz+=(az*23-b.vz*2.5)*dt;
 }
 function update(dt){
  elapsed+=dt;
@@ -122,7 +122,7 @@ function update(dt){
  if(keys.has('a')||keys.has('arrowleft'))ax-=1;if(keys.has('d')||keys.has('arrowright'))ax+=1;
  if(keys.has('w')||keys.has('arrowup'))az-=1;if(keys.has('s')||keys.has('arrowdown'))az+=1;
  let m=Math.hypot(ax,az);if(m>1){ax/=m;az/=m}
- me.vx+=(ax*19-me.vx*3.6)*dt;me.vz+=(az*19-me.vz*3.6)*dt;
+ me.vx+=(ax*31-me.vx*3.2)*dt;me.vz+=(az*31-me.vz*3.2)*dt;
  if(jumpQueued){if(me.jumpY<=0){me.jumpV=8.5}jumpQueued=false}
  if(me.jumpY>0||me.jumpV>0){me.jumpY+=me.jumpV*dt;me.jumpV-=20*dt;if(me.jumpY<=0){me.jumpY=0;me.jumpV=0}}
  balls.forEach((b,i)=>{
