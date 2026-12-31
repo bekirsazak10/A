@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ColorArena3D | Tarayıcı Testi</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151d;color:#fff;font-family:Arial,sans-serif;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.panel{background:#101923cc;border:1px solid #526170;border-radius:12px;padding:9px 12px;font-size:13px;box-shadow:0 4px 18px #0006}
+#help{position:fixed;top:66px;left:12px;max-width:230px;line-height:1.4}
+#stick{position:fixed;left:24px;bottom:28px;width:116px;height:116px;border-radius:50%;background:#ffffff18;border:2px solid #ffffff55;display:none}
+#nub{position:absolute;left:34px;top:34px;width:44px;height:44px;border-radius:50%;background:#e8b84e;border:2px solid #fff}
+#jump{position:fixed;right:25px;bottom:38px;width:82px;height:82px;border-radius:50%;border:2px solid #fff;background:#e8b84ecc;color:#171717;font-weight:bold;font-size:15px;display:none}
+#start{position:fixed;inset:0;display:grid;place-items:center;background:#080d14bb}
+#start button{background:#e8b84e;color:#171717;border:0;border-radius:14px;padding:16px 24px;font-weight:bold;font-size:18px}
+@media(pointer:coarse){#stick,#jump{display:block}#help{top:66px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"><div class="panel"><b>COLOR ARENA</b><br>Alan: <span id="score">0</span> / 400</div><div class="panel">Hız: <span id="speed">0</span></div></div>
+<div id="help" class="panel">Topu hareket ettir, zemini boya.<br>PC: WASD / oklar, Space zıpla.<br>Telefon: sol joystick, sağdaki Zıpla.</div>
+<div id="stick"><div id="nub"></div></div><button id="jump">ZIPLA</button>
+<div id="start"><button id="play">OYUNA BAŞLA</button></div>
+<script>
+(()=>{
+const c=document.getElementById('game'),ctx=c.getContext('2d'),scoreEl=document.getElementById('score'),speedEl=document.getElementById('speed');
+let w=0,h=0,px=0,pz=0,vx=0,vz=0,vy=0,ground=true,painted=new Set(),last=0,started=false,joy={x:0,y:0},jumpQueued=false;
+const N=20,cell=10,arena=N*cell;
+function resize(){w=c.width=innerWidth*devicePixelRatio;h=c.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);w=innerWidth;h=innerHeight}
+addEventListener('resize',resize);resize();
+function project(x,z,y=0){let depth=z+35,scale=520/(depth+10);return {x:w/2+(x-px)*scale,y:h*.52+(z-pz)*scale*.52-y*scale}}
+function draw(){
+ctx.clearRect(0,0,w,h);
+let horizon=h*.34;let g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#182431');g.addColorStop(1,'#273b36');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+for(let z=arena;z>=-arena;z-=cell){for(let x=-arena;x<=arena;x+=cell){let a=project(x,z),b=project(x+cell,z),d=project(x,z+cell),e=project(x+cell,z+cell);if(a.x<-80&&b.x<-80)continue;if(a.x>w+80&&b.x>w+80)continue;let key=(Math.floor((x+arena)/cell))+','+(Math.floor((z+arena)/cell));ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(e.x,e.y);ctx.lineTo(d.x,d.y);ctx.closePath();ctx.fillStyle=painted.has(key)?'#d89e36':'#56646b';ctx.fill();ctx.strokeStyle='#aab6b344';ctx.lineWidth=1;ctx.stroke();}}
+let corners=[[-arena,-arena],[arena,-arena],[arena,arena],[-arena,arena]].map(p=>project(p[0],p[1]));ctx.beginPath();corners.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.strokeStyle='#f2c35b';ctx.lineWidth=4;ctx.stroke();
+const p=project(0,0,vy);ctx.beginPath();ctx.ellipse(w/2,h*.52+18,22,9,0,0,Math.PI*2);ctx.fillStyle='#0006';ctx.fill();ctx.beginPath();ctx.arc(w/2,h*.52-vy*1.5,18,0,Math.PI*2);let grad=ctx.createRadialGradient(w/2-7,h*.52-vy*1.5-8,2,w/2,h*.52-vy*1.5,20);grad.addColorStop(0,'#fff2b8');grad.addColorStop(.35,'#f4bd45');grad.addColorStop(1,'#9b5a14');ctx.fillStyle=grad;ctx.fill();ctx.strokeStyle='#ffe4a0';ctx.lineWidth=2;ctx.stroke();
+}
+function tick(t){let dt=Math.min((t-last)/1000||0,.04);last=t;if(started){let ax=joy.x,az=joy.y;if(keys.has('a')||keys.has('arrowleft'))ax-=1;if(keys.has('d')||keys.has('arrowright'))ax+=1;if(keys.has('w')||keys.has('arrowup'))az-=1;if(keys.has('s')||keys.has('arrowdown'))az+=1;let m=Math.hypot(ax,az);if(m>1){ax/=m;az/=m}vx+=(ax*24-vx*3.2)*dt;vz+=(az*24-vz*3.2)*dt;px+=vx*dt;pz+=vz*dt;px=Math.max(-arena+8,Math.min(arena-8,px));pz=Math.max(-arena+8,Math.min(arena-8,pz));if(jumpQueued&&ground){vy=9;ground=false}jumpQueued=false;if(!ground){vy-=22*dt; if(vy<=0){vy=0;ground=true}}let gx=Math.floor((px+arena)/cell),gz=Math.floor((pz+arena)/cell),key=gx+','+gz;if(!painted.has(key)){painted.add(key);scoreEl.textContent=painted.size}speedEl.textContent=Math.round(Math.hypot(vx,vz)*3.6)}draw();requestAnimationFrame(tick)}
+let keys=new Set();addEventListener('keydown',e=>{keys.add(e.key.toLowerCase());if(e.code==='Space')jumpQueued=true});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+const stick=document.getElementById('stick'),nub=document.getElementById('nub');let active=null;
+stick.addEventListener('pointerdown',e=>{active=e.pointerId;stick.setPointerCapture(active);moveJoy(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===active)moveJoy(e)});function moveJoy(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),k=Math.min(1,46/(len||1));joy.x=dx/46*k;joy.y=dy/46*k;nub.style.transform='translate('+dx*k+'px,'+dy*k+'px)'}function endJoy(){active=null;joy={x:0,y:0};nub.style.transform=''}stick.addEventListener('pointerup',endJoy);stick.addEventListener('pointercancel',endJoy);document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();jumpQueued=true});
+document.getElementById('play').onclick=()=>{started=true;document.getElementById('start').style.display='none';last=performance.now();requestAnimationFrame(tick)};draw();
+})();
+</script>
+</body></html>
