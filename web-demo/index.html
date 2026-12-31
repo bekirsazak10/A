@@ -51,7 +51,7 @@ const $=id=>document.getElementById(id);
 let W=innerWidth,H=innerHeight,D=1,started=false,last=0,elapsed=0,joy={x:0,y:0},jumpQueued=false;
 const SIZE=100,CELL=1,HALF=SIZE/2,colors=['#f4bd55','#4da9ff','#f06470','#58d69a'];
 const balls=[
- {name:'SEN',x:9,z:9,vx:0,vz:0,color:colors[0],score:0,ai:false,dir:0},
+ {name:'SEN',x:9,z:9,vx:0,vz:0,color:colors[0],score:0,ai:false,dir:0,jumpY:0,jumpV:0},
  {name:'MAVİ',x:91,z:9,vx:0,vz:0,color:colors[1],score:0,ai:true,dir:1.1},
  {name:'KIRMIZI',x:91,z:91,vx:0,vz:0,color:colors[2],score:0,ai:true,dir:2.5},
  {name:'YEŞİL',x:9,z:91,vx:0,vz:0,color:colors[3],score:0,ai:true,dir:4.1}
@@ -90,7 +90,7 @@ function drawArena(){
  ctx.strokeStyle='#eac16b';ctx.lineWidth=3;ctx.shadowColor='#f1bb54';ctx.shadowBlur=15;ctx.stroke();ctx.shadowBlur=0;
 }
 function drawBall(b,index){
- const p=project(b.x,b.z,0),r=13;
+ const p=project(b.x,b.z,b.jumpY||0),r=13;
  // Shadow
  ctx.beginPath();ctx.ellipse(p.x,p.y+8,14,6,0,0,Math.PI*2);ctx.fillStyle='#0009';ctx.fill();
  let grad=ctx.createRadialGradient(p.x-5,p.y-7,1,p.x,p.y,r+2);grad.addColorStop(0,'#ffffff');grad.addColorStop(.2,b.color);grad.addColorStop(1,'#101722');
@@ -123,7 +123,7 @@ function update(dt){
  if(keys.has('w')||keys.has('arrowup'))az-=1;if(keys.has('s')||keys.has('arrowdown'))az+=1;
  let m=Math.hypot(ax,az);if(m>1){ax/=m;az/=m}
  me.vx+=(ax*19-me.vx*3.6)*dt;me.vz+=(az*19-me.vz*3.6)*dt;
- if(jumpQueued){jumpQueued=false}
+ if(jumpQueued){if(me.jumpY<=0){me.jumpV=8.5}jumpQueued=false}\n if(me.jumpY>0||me.jumpV>0){me.jumpY+=me.jumpV*dt;me.jumpV-=20*dt;if(me.jumpY<=0){me.jumpY=0;me.jumpV=0}}
  balls.forEach((b,i)=>{
   if(i>0)aiMove(b,dt,i);
   b.x+=b.vx*dt;b.z+=b.vz*dt;
