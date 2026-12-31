@@ -42,7 +42,7 @@
  <div class="player"><i class="dot" style="color:#58d69a;background:#58d69a"></i> YEŞİL <em id="greenScore">0</em></div>
 </div>
 <div id="stick"><div id="nub"></div></div><button id="jump">ZIPLA</button>
-<div id="start"><div class="start-card"><div class="logo">COLOR ARENA</div><h1>Alanını<br>ele geçir.</h1><p>100 × 100 arena. Dört farklı köşede dört rakip. Altın okla işaretli top senin kontrolünde.</p><button id="play">ARENA'YA GİR</button></div></div>
+<div id="start"><div class="start-card"><div class="logo">COLOR ARENA</div><h1>Alanını<br>ele geçir.</h1><p>100 × 100 arena. Alanını boya, rakip bölgesine iz bırak ve kendi rengine dönerek bölgeyi kapat. Güçleri topla, 3 dakikada en büyük alanı ele geçir.</p><button id="play">ARENA'YA GİR</button></div></div>
 <div id="toast">Rakipler yapay zekâ tarafından kontrol edilir</div>
 <div id="result" style="display:none;position:fixed;inset:0;place-items:center;background:#050912d9;backdrop-filter:blur(12px);z-index:10"><div class="start-card"><div class="logo">COLOR ARENA</div><h1 id="resultTitle">MAÇ BİTTİ</h1><p id="resultText"></p><button id="again" style="width:100%;border:0;border-radius:13px;padding:15px;background:linear-gradient(100deg,#ffe2a0,#d59a3d);font-weight:900;letter-spacing:1px">YENİDEN OYNA</button></div></div>
 <script>
@@ -57,7 +57,7 @@ const balls=[
  {id:2,name:names[2],x:91,z:91,vx:0,vz:0,color:colors[2],score:0,ai:true,dir:2.5,trail:[],trailSet:new Set(),power:'',powerTime:0,aiMode:2,think:0},
  {id:3,name:names[3],x:9,z:91,vx:0,vz:0,color:colors[3],score:0,ai:true,dir:4.1,trail:[],trailSet:new Set(),power:'',powerTime:0,aiMode:3,think:0}
 ];
-let tiles=new Map(),keys=new Set(),camX=9,camZ=9,pickups=[],pickupClock=0,toastClock=0;
+let tiles=new Map(),keys=new Set(),camX=9,camZ=9,pickups=[],pickupClock=0,toastClock=0,scoreClock=0;
 const key=(x,z)=>Math.floor(x)+','+Math.floor(z);
 const cellOwner=(x,z)=>tiles.get(key(x,z));
 function paintCell(x,z,b){if(x<0||z<0||x>=SIZE||z>=SIZE)return;tiles.set(key(x,z),b.id)}
@@ -119,14 +119,14 @@ function update(dt){
  }
  pickupClock+=dt;if(pickupClock>7&&pickups.length<5){pickupClock=0;spawnPickup()}
  camX+=(me.x-camX)*Math.min(1,dt*3.8);camZ+=(me.z-camZ)*Math.min(1,dt*3.8);
- countScores();$('score').textContent=(me.score/100).toFixed(1)+'%';$('youScore').textContent=(me.score/100).toFixed(1)+'%';$('blueScore').textContent=(balls[1].score/100).toFixed(1)+'%';$('redScore').textContent=(balls[2].score/100).toFixed(1)+'%';$('greenScore').textContent=(balls[3].score/100).toFixed(1)+'%';
+ scoreClock+=dt;if(scoreClock>=.35){scoreClock=0;countScores()}$('score').textContent=(me.score/100).toFixed(1)+'%';$('youScore').textContent=(me.score/100).toFixed(1)+'%';$('blueScore').textContent=(balls[1].score/100).toFixed(1)+'%';$('redScore').textContent=(balls[2].score/100).toFixed(1)+'%';$('greenScore').textContent=(balls[3].score/100).toFixed(1)+'%';
  let sorted=[...balls].sort((a,b)=>b.score-a.score);$('rank').textContent=(sorted.indexOf(me)+1)+'/4';let remain=Math.max(0,180-Math.floor(elapsed));$('clock').textContent=String(Math.floor(remain/60)).padStart(2,'0')+':'+String(remain%60).padStart(2,'0');
  if(toastClock>0){toastClock-=dt;if(toastClock<=0)$('toast').textContent='Rakipler yapay zekâ tarafından kontrol edilir'}
  if(elapsed>=180)finish();
 }
 function frame(t){if(!started)return;let dt=Math.min((t-last)/1000||0,.035);last=t;update(dt);drawArena();balls.slice().sort((a,b)=>(a.x+a.z)-(b.x+b.z)).forEach(drawBall);if(started)requestAnimationFrame(frame)}
 function draw(){drawArena();balls.forEach(drawBall)}
-function reset(){tiles=new Map();pickups=[];elapsed=0;ended=false;pickupClock=0;for(let i=0;i<balls.length;i++){let b=balls[i];b.x=[9,91,91,9][i];b.z=[9,9,91,91][i];b.vx=b.vz=0;b.score=0;b.trail=[];b.trailSet.clear();b.power='';b.powerTime=0;for(let x=-2;x<=2;x++)for(let z=-2;z<=2;z++)paintCell(Math.floor(b.x)+x,Math.floor(b.z)+z,b)}camX=balls[0].x;camZ=balls[0].z;for(let i=0;i<4;i++)spawnPickup();countScores()}
+function reset(){tiles=new Map();pickups=[];elapsed=0;ended=false;pickupClock=0;scoreClock=0;for(let i=0;i<balls.length;i++){let b=balls[i];b.x=[9,91,91,9][i];b.z=[9,9,91,91][i];b.vx=b.vz=0;b.score=0;b.trail=[];b.trailSet.clear();b.power='';b.powerTime=0;for(let x=-2;x<=2;x++)for(let z=-2;z<=2;z++)paintCell(Math.floor(b.x)+x,Math.floor(b.z)+z,b)}camX=balls[0].x;camZ=balls[0].z;for(let i=0;i<4;i++)spawnPickup();countScores()}
 addEventListener('keydown',e=>{keys.add(e.key.toLowerCase());if(e.code==='Space'){jumpQueued=true;e.preventDefault()}});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 const stick=$('stick'),nub=$('nub');let pointer=null;function moveJoy(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),k=Math.min(1,45/(len||1));joy.x=dx/45*k;joy.y=dy/45*k;nub.style.transform='translate('+dx*k+'px,'+dy*k+'px)'}
 stick.addEventListener('pointerdown',e=>{pointer=e.pointerId;stick.setPointerCapture(pointer);moveJoy(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===pointer)moveJoy(e)});function endJoy(){pointer=null;joy={x:0,y:0};nub.style.transform=''}stick.addEventListener('pointerup',endJoy);stick.addEventListener('pointercancel',endJoy);$('jump').addEventListener('pointerdown',e=>{e.preventDefault();jumpQueued=true});
