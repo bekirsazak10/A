@@ -59,7 +59,7 @@ const balls=[
 let tiles=new Map(),keys=new Set(),camX=9,camZ=9,camSmooth=0;
 const key=(x,z)=>Math.floor(x)+','+Math.floor(z);
 function paint(b){let k=key(b.x,b.z);if(!tiles.has(k)||tiles.get(k)!==b.color){tiles.set(k,b.color);b.score++}}
-function resize(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*D;canvas.height=H*D;ctx.setTransform(D,0,0,D,0,0)}
+function resize(){D=Math.min(devicePixelRatio||1,1.25);W=innerWidth;H=innerHeight;canvas.width=W*D;canvas.height=H*D;ctx.setTransform(D,0,0,D,0,0)}
 addEventListener('resize',resize);resize();
 function project(x,z,y=0){
  const scale=Math.max(4.1,Math.min(8.2,Math.min(W/66,H/48)));
@@ -72,7 +72,7 @@ function drawArena(){
  // Deep atmospheric background and subtle floor glow.
  let bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#111d2d');bg.addColorStop(.58,'#172b35');bg.addColorStop(1,'#080e18');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
  let glow=ctx.createRadialGradient(W*.5,H*.52,5,W*.5,H*.52,Math.max(W,H)*.65);glow.addColorStop(0,'#2c566033');glow.addColorStop(1,'#07101b00');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
- const radius=30, cx=balls[0].x,cz=balls[0].z;
+ const radius=24, cx=balls[0].x,cz=balls[0].z;
  let minX=Math.max(0,Math.floor(cx-radius)),maxX=Math.min(99,Math.ceil(cx+radius));
  let minZ=Math.max(0,Math.floor(cz-radius)),maxZ=Math.min(99,Math.ceil(cz+radius));
  // Sort by depth for clean isometric tile layering.
