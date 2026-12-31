@@ -42,7 +42,7 @@
  <div class="player"><i class="dot" style="color:#58d69a;background:#58d69a"></i> YEŞİL <em id="greenScore">0</em></div>
 </div>
 <div id="stick"><div id="nub"></div></div><button id="jump">ZIPLA</button>
-<div id="start"><div class="start-card"><div class="logo">COLOR ARENA</div><h1>Alanını<br>ele geçir.</h1><p>100 × 100 arena. Alanını boya, rakip bölgesine iz bırak ve kendi rengine dönerek bölgeyi kapat. Güçleri topla, 3 dakikada en büyük alanı ele geçir.</p><button id="play">ARENA'YA GİR</button></div></div>
+<div id="start"><div class="start-card"><div class="logo">COLOR ARENA</div><h1>Alanını<br>ele geçir.</h1><p>100 × 100 arena. Üzerinden geçtiğin kareleri anında kendi rengine boya. Rakip alanlarını ele geçir, güçleri topla ve 3 dakikada en büyük alanı kapla.</p><button id="play">ARENA'YA GİR</button></div></div>
 <div id="toast">Rakipler yapay zekâ tarafından kontrol edilir</div>
 <div id="result" style="display:none;position:fixed;inset:0;place-items:center;background:#050912d9;backdrop-filter:blur(12px);z-index:10"><div class="start-card"><div class="logo">COLOR ARENA</div><h1 id="resultTitle">MAÇ BİTTİ</h1><p id="resultText"></p><button id="again" style="width:100%;border:0;border-radius:13px;padding:15px;background:linear-gradient(100deg,#ffe2a0,#d59a3d);font-weight:900;letter-spacing:1px">YENİDEN OYNA</button></div></div>
 <script>
@@ -52,29 +52,23 @@ const $=id=>document.getElementById(id);
 let W=innerWidth,H=innerHeight,D=1,started=false,last=0,elapsed=0,joy={x:0,y:0},jumpQueued=false,ended=false;
 const SIZE=100,colors=['#f4bd55','#4da9ff','#f06470','#58d69a'],names=['SEN','MAVİ','KIRMIZI','YEŞİL'];
 const balls=[
- {id:0,name:names[0],x:9,z:9,vx:0,vz:0,color:colors[0],score:0,ai:false,dir:0,jumpY:0,jumpV:0,trail:[],trailSet:new Set(),power:'',powerTime:0,aiMode:0,think:0},
- {id:1,name:names[1],x:91,z:9,vx:0,vz:0,color:colors[1],score:0,ai:true,dir:1.1,trail:[],trailSet:new Set(),power:'',powerTime:0,aiMode:1,think:0},
- {id:2,name:names[2],x:91,z:91,vx:0,vz:0,color:colors[2],score:0,ai:true,dir:2.5,trail:[],trailSet:new Set(),power:'',powerTime:0,aiMode:2,think:0},
- {id:3,name:names[3],x:9,z:91,vx:0,vz:0,color:colors[3],score:0,ai:true,dir:4.1,trail:[],trailSet:new Set(),power:'',powerTime:0,aiMode:3,think:0}
+ {id:0,name:names[0],x:9,z:9,vx:0,vz:0,color:colors[0],score:0,ai:false,dir:0,jumpY:0,jumpV:0,lastPaintX:9,lastPaintZ:9,power:'',powerTime:0,aiMode:0,think:0},
+ {id:1,name:names[1],x:91,z:9,vx:0,vz:0,color:colors[1],score:0,ai:true,dir:1.1,lastPaintX:91,lastPaintZ:9,power:'',powerTime:0,aiMode:1,think:0},
+ {id:2,name:names[2],x:91,z:91,vx:0,vz:0,color:colors[2],score:0,ai:true,dir:2.5,lastPaintX:91,lastPaintZ:91,power:'',powerTime:0,aiMode:2,think:0},
+ {id:3,name:names[3],x:9,z:91,vx:0,vz:0,color:colors[3],score:0,ai:true,dir:4.1,lastPaintX:9,lastPaintZ:91,power:'',powerTime:0,aiMode:3,think:0}
 ];
 let tiles=new Map(),keys=new Set(),camX=9,camZ=9,pickups=[],pickupClock=0,toastClock=0,scoreClock=0;
 const key=(x,z)=>Math.floor(x)+','+Math.floor(z);
 const cellOwner=(x,z)=>tiles.get(key(x,z));
 function paintCell(x,z,b){if(x<0||z<0||x>=SIZE||z>=SIZE)return;tiles.set(key(x,z),b.id)}
-function pointInPoly(x,y,poly){let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){let a=poly[i],c=poly[j];if(((a.z>y)!==(c.z>y))&&(x<(c.x-a.x)*(y-a.z)/(c.z-a.z)+a.x))inside=!inside}return inside}
-function capture(b){
- if(b.trail.length<4){b.trail=[];b.trailSet.clear();return}
- const poly=b.trail.slice(),xs=poly.map(p=>p.x),zs=poly.map(p=>p.z);
- const minX=Math.max(0,Math.min(...xs)),maxX=Math.min(99,Math.max(...xs)),minZ=Math.max(0,Math.min(...zs)),maxZ=Math.min(99,Math.max(...zs));
- for(const p of poly)paintCell(p.x,p.z,b);
- for(let x=minX;x<=maxX;x++)for(let z=minZ;z<=maxZ;z++)if(pointInPoly(x+.5,z+.5,poly))paintCell(x,z,b);
- b.trail=[];b.trailSet.clear();
-}
-function updateTrail(b){
- const x=Math.floor(b.x),z=Math.floor(b.z),k=key(x,z),owner=cellOwner(x,z);
- if(owner===b.id){if(b.trail.length)capture(b);return}
- if(!b.trailSet.has(k)){b.trailSet.add(k);b.trail.push({x,z})}
- if(b.trail.length>700){b.trail=[];b.trailSet.clear()}
+function paintDirect(b){
+ const dx=b.x-b.lastPaintX,dz=b.z-b.lastPaintZ;
+ const steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))*2));
+ for(let i=0;i<=steps;i++){
+  const t=i/steps;
+  paintCell(Math.floor(b.lastPaintX+dx*t),Math.floor(b.lastPaintZ+dz*t),b);
+ }
+ b.lastPaintX=b.x;b.lastPaintZ=b.z;
 }
 function resize(){D=Math.min(devicePixelRatio||1,1.15);W=innerWidth;H=innerHeight;canvas.width=W*D;canvas.height=H*D;ctx.setTransform(D,0,0,D,0,0)}
 addEventListener('resize',resize);resize();
@@ -86,7 +80,6 @@ function drawArena(){
  const radius=25,cx=balls[0].x,cz=balls[0].z,minX=Math.max(0,Math.floor(cx-radius)),maxX=Math.min(99,Math.ceil(cx+radius)),minZ=Math.max(0,Math.floor(cz-radius)),maxZ=Math.min(99,Math.ceil(cz+radius));
  for(let sum=minX+minZ;sum<=maxX+maxZ;sum++)for(let x=minX;x<=maxX;x++){let z=sum-x;if(z<minZ||z>maxZ)continue;let a=project(x,z),b=project(x+1,z),c=project(x+1,z+1),d=project(x,z+1);if(Math.max(a.y,b.y,c.y,d.y)<-30||Math.min(a.y,b.y,c.y,d.y)>H+30)continue;let owner=tiles.get(x+','+z),base=((x+z)%2===0?'#253944':'#293d47');polygon([a,b,c,d],owner===undefined?base:colors[owner],owner===undefined?'#a7c1c51a':'#ffffff24')}
  let corners=[[0,0],[100,0],[100,100],[0,100]].map(p=>project(p[0],p[1]));ctx.beginPath();corners.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.strokeStyle='#eac16b';ctx.lineWidth=3;ctx.shadowColor='#f1bb54';ctx.shadowBlur=15;ctx.stroke();ctx.shadowBlur=0;
- for(const b of balls)if(b.trail.length>1){ctx.beginPath();b.trail.forEach((v,i)=>{let p=project(v.x+.5,v.z+.5);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.strokeStyle=colors[b.id];ctx.lineWidth=3;ctx.globalAlpha=.75;ctx.stroke();ctx.globalAlpha=1}
  for(const p of pickups){let q=project(p.x+.5,p.z+.5);ctx.save();ctx.shadowColor='#ffe18b';ctx.shadowBlur=18;ctx.fillStyle=p.type==='BOMBA'?'#ff806f':p.type==='TURBO'?'#ffe17a':p.type==='KALKAN'?'#75caff':'#c99bff';ctx.beginPath();ctx.arc(q.x,q.y-7,8+Math.sin(performance.now()/180)*1.5,0,Math.PI*2);ctx.fill();ctx.restore()}
 }
 function drawBall(b){
@@ -114,7 +107,7 @@ function update(dt){
  elapsed+=dt;const me=balls[0];let ax=joy.x,az=joy.y;if(keys.has('a')||keys.has('arrowleft'))ax-=1;if(keys.has('d')||keys.has('arrowright'))ax+=1;if(keys.has('w')||keys.has('arrowup'))az-=1;if(keys.has('s')||keys.has('arrowdown'))az+=1;let m=Math.hypot(ax,az);if(m>1){ax/=m;az/=m}
  let speed=me.power==='TURBO'?46:31;me.vx+=(ax*speed-me.vx*3.2)*dt;me.vz+=(az*speed-me.vz*3.2)*dt;
  if(jumpQueued){if(me.jumpY<=0)me.jumpV=8.5;jumpQueued=false}if(me.jumpY>0||me.jumpV>0){me.jumpY+=me.jumpV*dt;me.jumpV-=20*dt;if(me.jumpY<=0){me.jumpY=0;me.jumpV=0}}
- for(const b of balls){if(b.ai)aiMove(b,dt);if(b.powerTime>0){b.powerTime-=dt;if(b.powerTime<=0)b.power=''}b.x=Math.max(2,Math.min(98,b.x+b.vx*dt));b.z=Math.max(2,Math.min(98,b.z+b.vz*dt));if(Math.abs(b.vx)+Math.abs(b.vz)>.5)updateTrail(b);
+ for(const b of balls){if(b.ai)aiMove(b,dt);if(b.powerTime>0){b.powerTime-=dt;if(b.powerTime<=0)b.power=''}b.x=Math.max(2,Math.min(98,b.x+b.vx*dt));b.z=Math.max(2,Math.min(98,b.z+b.vz*dt));if(Math.abs(b.vx)+Math.abs(b.vz)>.15)paintDirect(b);
   for(let i=pickups.length-1;i>=0;i--)if(Math.hypot(b.x-pickups[i].x,b.z-pickups[i].z)<2.1){usePickup(b,pickups[i]);pickups.splice(i,1);if(!b.ai){$('toast').textContent='GÜÇ ALINDI';toastClock=1.5}}
  }
  pickupClock+=dt;if(pickupClock>7&&pickups.length<5){pickupClock=0;spawnPickup()}
@@ -126,7 +119,7 @@ function update(dt){
 }
 function frame(t){if(!started)return;let dt=Math.min((t-last)/1000||0,.035);last=t;update(dt);drawArena();balls.slice().sort((a,b)=>(a.x+a.z)-(b.x+b.z)).forEach(drawBall);if(started)requestAnimationFrame(frame)}
 function draw(){drawArena();balls.forEach(drawBall)}
-function reset(){tiles=new Map();pickups=[];elapsed=0;ended=false;pickupClock=0;scoreClock=0;for(let i=0;i<balls.length;i++){let b=balls[i];b.x=[9,91,91,9][i];b.z=[9,9,91,91][i];b.vx=b.vz=0;b.score=0;b.trail=[];b.trailSet.clear();b.power='';b.powerTime=0;for(let x=-2;x<=2;x++)for(let z=-2;z<=2;z++)paintCell(Math.floor(b.x)+x,Math.floor(b.z)+z,b)}camX=balls[0].x;camZ=balls[0].z;for(let i=0;i<4;i++)spawnPickup();countScores()}
+function reset(){tiles=new Map();pickups=[];elapsed=0;ended=false;pickupClock=0;scoreClock=0;for(let i=0;i<balls.length;i++){let b=balls[i];b.x=[9,91,91,9][i];b.z=[9,9,91,91][i];b.vx=b.vz=0;b.score=0;b.lastPaintX=b.x;b.lastPaintZ=b.z;b.power='';b.powerTime=0;for(let x=-2;x<=2;x++)for(let z=-2;z<=2;z++)paintCell(Math.floor(b.x)+x,Math.floor(b.z)+z,b)}camX=balls[0].x;camZ=balls[0].z;for(let i=0;i<4;i++)spawnPickup();countScores()}
 addEventListener('keydown',e=>{keys.add(e.key.toLowerCase());if(e.code==='Space'){jumpQueued=true;e.preventDefault()}});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 const stick=$('stick'),nub=$('nub');let pointer=null;function moveJoy(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),k=Math.min(1,45/(len||1));joy.x=dx/45*k;joy.y=dy/45*k;nub.style.transform='translate('+dx*k+'px,'+dy*k+'px)'}
 stick.addEventListener('pointerdown',e=>{pointer=e.pointerId;stick.setPointerCapture(pointer);moveJoy(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===pointer)moveJoy(e)});function endJoy(){pointer=null;joy={x:0,y:0};nub.style.transform=''}stick.addEventListener('pointerup',endJoy);stick.addEventListener('pointercancel',endJoy);$('jump').addEventListener('pointerdown',e=>{e.preventDefault();jumpQueued=true});
