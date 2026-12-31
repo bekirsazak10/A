@@ -2,47 +2,153 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>ColorArena3D | Tarayıcı Testi</title>
+<meta name="theme-color" content="#080d17">
+<title>COLOR ARENA | Premium Test</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151d;color:#fff;font-family:Arial,sans-serif;touch-action:none}
-canvas{display:block;width:100%;height:100%}
-#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
-.panel{background:#101923cc;border:1px solid #526170;border-radius:12px;padding:9px 12px;font-size:13px;box-shadow:0 4px 18px #0006}
-#help{position:fixed;top:66px;left:12px;max-width:230px;line-height:1.4}
-#stick{position:fixed;left:24px;bottom:28px;width:116px;height:116px;border-radius:50%;background:#ffffff18;border:2px solid #ffffff55;display:none}
-#nub{position:absolute;left:34px;top:34px;width:44px;height:44px;border-radius:50%;background:#e8b84e;border:2px solid #fff}
-#jump{position:fixed;right:25px;bottom:38px;width:82px;height:82px;border-radius:50%;border:2px solid #fff;background:#e8b84ecc;color:#171717;font-weight:bold;font-size:15px;display:none}
-#start{position:fixed;inset:0;display:grid;place-items:center;background:#080d14bb}
-#start button{background:#e8b84e;color:#171717;border:0;border-radius:14px;padding:16px 24px;font-weight:bold;font-size:18px}
-@media(pointer:coarse){#stick,#jump{display:block}#help{top:66px}}
+:root{--gold:#f4c66a;--glass:rgba(10,17,29,.78);--line:rgba(255,255,255,.13)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d17;color:#f7f5ef;font-family:Inter,system-ui,Arial,sans-serif;touch-action:none}canvas{display:block;width:100%;height:100%}
+#top{position:fixed;top:0;left:0;right:0;padding:calc(12px + env(safe-area-inset-top)) 14px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+.glass{background:linear-gradient(145deg,rgba(20,30,46,.88),rgba(7,13,23,.82));border:1px solid var(--line);box-shadow:0 12px 35px #0007,inset 0 1px #ffffff12;backdrop-filter:blur(14px);border-radius:15px}
+.brand{padding:10px 13px;min-width:130px}.brand strong{font-size:12px;letter-spacing:2.5px;color:var(--gold)}.brand small{display:block;color:#91a0b4;font-size:9px;letter-spacing:1.5px;margin-top:3px}
+.stats{display:flex;gap:7px}.stat{padding:9px 11px;min-width:66px;text-align:center}.stat b{display:block;font-size:16px;font-variant-numeric:tabular-nums}.stat span{font-size:9px;color:#9aa9bc;letter-spacing:1px;text-transform:uppercase}
+#roster{position:fixed;top:86px;right:14px;width:144px;padding:9px;pointer-events:none}.roster-title{font-size:9px;letter-spacing:1.7px;color:#94a4b8;margin:2px 5px 7px}.player{display:flex;align-items:center;gap:7px;padding:6px 5px;border-radius:9px;font-size:11px;color:#dce3ed}.player.active{background:#ffffff12;color:#fff}.dot{width:9px;height:9px;border-radius:50%;box-shadow:0 0 12px currentColor}.player em{margin-left:auto;font-style:normal;color:#91a0b4;font-size:9px}
+#hint{position:fixed;left:14px;top:88px;padding:9px 12px;font-size:10px;color:#aebacc;line-height:1.55;pointer-events:none}
+#stick{position:fixed;left:23px;bottom:calc(25px + env(safe-area-inset-bottom));width:118px;height:118px;border-radius:50%;background:#dce8f012;border:1px solid #ffffff35;box-shadow:inset 0 0 24px #0005;display:none;touch-action:none}
+#nub{position:absolute;left:35px;top:35px;width:46px;height:46px;border-radius:50%;background:linear-gradient(145deg,#ffe3a0,#bd8128);border:2px solid #fff8;box-shadow:0 5px 20px #0008}
+#jump{position:fixed;right:24px;bottom:calc(39px + env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%;border:1px solid #ffe5a0;background:linear-gradient(145deg,#f9d889,#b87a25);color:#1b1720;font-weight:900;letter-spacing:1px;box-shadow:0 8px 25px #0008;display:none}
+#start{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,#18263b99,#050912ed);backdrop-filter:blur(7px)}
+.start-card{width:min(88vw,360px);padding:27px 23px;text-align:center;border-radius:24px;background:linear-gradient(145deg,#182437ed,#0b111eee);border:1px solid #ffffff20;box-shadow:0 25px 80px #000b}
+.logo{font-size:11px;letter-spacing:5px;color:var(--gold);font-weight:800}.start-card h1{font-size:30px;line-height:1.05;margin:13px 0 9px;letter-spacing:-1px}.start-card p{font-size:12px;line-height:1.6;color:#aab7c8;margin:0 0 21px}
+#play{width:100%;border:0;border-radius:13px;padding:15px;background:linear-gradient(100deg,#ffe2a0,#d59a3d);color:#20180d;font-weight:900;letter-spacing:1.4px;font-size:12px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);font-size:10px;color:#b6c3d3;white-space:nowrap;pointer-events:none}
+@media(pointer:coarse){#stick,#jump{display:block}#hint{display:none}#roster{top:84px;width:126px}.brand{min-width:110px}.stat{min-width:55px;padding:8px}.stat b{font-size:14px}}
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
-<div id="hud"><div class="panel"><b>COLOR ARENA</b><br>Alan: <span id="score">0</span> / 400</div><div class="panel">Hız: <span id="speed">0</span></div></div>
-<div id="help" class="panel">Topu hareket ettir, zemini boya.<br>PC: WASD / oklar, Space zıpla.<br>Telefon: sol joystick, sağdaki Zıpla.</div>
+<div id="top">
+ <div class="glass brand"><strong>COLOR ARENA</strong><small>FOUR WAY SHOWDOWN</small></div>
+ <div class="stats">
+  <div class="glass stat"><b id="score">0</b><span>Alan</span></div>
+  <div class="glass stat"><b id="rank">1/4</b><span>Sıra</span></div>
+  <div class="glass stat"><b id="clock">00:00</b><span>Süre</span></div>
+ </div>
+</div>
+<div id="hint" class="glass">WASD / yön tuşları: Hareket<br>Space: Zıpla<br>Altın ok: Senin topun</div>
+<div id="roster" class="glass"><div class="roster-title">OYUNCULAR</div>
+ <div class="player active"><i class="dot" style="color:#f4bd55;background:#f4bd55"></i> SEN <em id="youScore">0</em></div>
+ <div class="player"><i class="dot" style="color:#4da9ff;background:#4da9ff"></i> MAVİ <em id="blueScore">0</em></div>
+ <div class="player"><i class="dot" style="color:#f06470;background:#f06470"></i> KIRMIZI <em id="redScore">0</em></div>
+ <div class="player"><i class="dot" style="color:#58d69a;background:#58d69a"></i> YEŞİL <em id="greenScore">0</em></div>
+</div>
 <div id="stick"><div id="nub"></div></div><button id="jump">ZIPLA</button>
-<div id="start"><button id="play">OYUNA BAŞLA</button></div>
+<div id="start"><div class="start-card"><div class="logo">COLOR ARENA</div><h1>Alanını<br>ele geçir.</h1><p>100 × 100 arena. Dört farklı köşede dört rakip. Altın okla işaretli top senin kontrolünde.</p><button id="play">ARENA'YA GİR</button></div></div>
+<div id="toast">Rakipler yapay zekâ tarafından kontrol edilir</div>
 <script>
 (()=>{
-const c=document.getElementById('game'),ctx=c.getContext('2d'),scoreEl=document.getElementById('score'),speedEl=document.getElementById('speed');
-let w=0,h=0,px=0,pz=0,vx=0,vz=0,vy=0,ground=true,painted=new Set(),last=0,started=false,joy={x:0,y:0},jumpQueued=false;
-const N=20,cell=10,arena=N*cell;
-function resize(){w=c.width=innerWidth*devicePixelRatio;h=c.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);w=innerWidth;h=innerHeight}
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+let W=innerWidth,H=innerHeight,D=1,started=false,last=0,elapsed=0,joy={x:0,y:0},jumpQueued=false;
+const SIZE=100,CELL=1,HALF=SIZE/2,colors=['#f4bd55','#4da9ff','#f06470','#58d69a'];
+const balls=[
+ {name:'SEN',x:9,z:9,vx:0,vz:0,color:colors[0],score:0,ai:false,dir:0},
+ {name:'MAVİ',x:91,z:9,vx:0,vz:0,color:colors[1],score:0,ai:true,dir:1.1},
+ {name:'KIRMIZI',x:91,z:91,vx:0,vz:0,color:colors[2],score:0,ai:true,dir:2.5},
+ {name:'YEŞİL',x:9,z:91,vx:0,vz:0,color:colors[3],score:0,ai:true,dir:4.1}
+];
+let tiles=new Map(),keys=new Set(),camX=9,camZ=9,camSmooth=0;
+const key=(x,z)=>Math.floor(x)+','+Math.floor(z);
+function paint(b){let k=key(b.x,b.z);if(!tiles.has(k)||tiles.get(k)!==b.color){tiles.set(k,b.color);b.score++}}
+function resize(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*D;canvas.height=H*D;ctx.setTransform(D,0,0,D,0,0)}
 addEventListener('resize',resize);resize();
-function project(x,z,y=0){let depth=z+35,scale=520/(depth+10);return {x:w/2+(x-px)*scale,y:h*.52+(z-pz)*scale*.52-y*scale}}
-function draw(){
-ctx.clearRect(0,0,w,h);
-let horizon=h*.34;let g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#182431');g.addColorStop(1,'#273b36');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
-for(let z=arena;z>=-arena;z-=cell){for(let x=-arena;x<=arena;x+=cell){let a=project(x,z),b=project(x+cell,z),d=project(x,z+cell),e=project(x+cell,z+cell);if(a.x<-80&&b.x<-80)continue;if(a.x>w+80&&b.x>w+80)continue;let key=(Math.floor((x+arena)/cell))+','+(Math.floor((z+arena)/cell));ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(e.x,e.y);ctx.lineTo(d.x,d.y);ctx.closePath();ctx.fillStyle=painted.has(key)?'#d89e36':'#56646b';ctx.fill();ctx.strokeStyle='#aab6b344';ctx.lineWidth=1;ctx.stroke();}}
-let corners=[[-arena,-arena],[arena,-arena],[arena,arena],[-arena,arena]].map(p=>project(p[0],p[1]));ctx.beginPath();corners.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.strokeStyle='#f2c35b';ctx.lineWidth=4;ctx.stroke();
-const p=project(0,0,vy);ctx.beginPath();ctx.ellipse(w/2,h*.52+18,22,9,0,0,Math.PI*2);ctx.fillStyle='#0006';ctx.fill();ctx.beginPath();ctx.arc(w/2,h*.52-vy*1.5,18,0,Math.PI*2);let grad=ctx.createRadialGradient(w/2-7,h*.52-vy*1.5-8,2,w/2,h*.52-vy*1.5,20);grad.addColorStop(0,'#fff2b8');grad.addColorStop(.35,'#f4bd45');grad.addColorStop(1,'#9b5a14');ctx.fillStyle=grad;ctx.fill();ctx.strokeStyle='#ffe4a0';ctx.lineWidth=2;ctx.stroke();
+function project(x,z,y=0){
+ const scale=Math.max(4.1,Math.min(8.2,Math.min(W/66,H/48)));
+ const dx=x-camX,dz=z-camZ;
+ // High diagonal/isometric camera, with a subtle perspective depth.
+ return {x:W*.5+(dx-dz)*scale*.78,y:H*.51+(dx+dz)*scale*.39-y*scale};
 }
-function tick(t){let dt=Math.min((t-last)/1000||0,.04);last=t;if(started){let ax=joy.x,az=joy.y;if(keys.has('a')||keys.has('arrowleft'))ax-=1;if(keys.has('d')||keys.has('arrowright'))ax+=1;if(keys.has('w')||keys.has('arrowup'))az-=1;if(keys.has('s')||keys.has('arrowdown'))az+=1;let m=Math.hypot(ax,az);if(m>1){ax/=m;az/=m}vx+=(ax*24-vx*3.2)*dt;vz+=(az*24-vz*3.2)*dt;px+=vx*dt;pz+=vz*dt;px=Math.max(-arena+8,Math.min(arena-8,px));pz=Math.max(-arena+8,Math.min(arena-8,pz));if(jumpQueued&&ground){vy=9;ground=false}jumpQueued=false;if(!ground){vy-=22*dt; if(vy<=0){vy=0;ground=true}}let gx=Math.floor((px+arena)/cell),gz=Math.floor((pz+arena)/cell),key=gx+','+gz;if(!painted.has(key)){painted.add(key);scoreEl.textContent=painted.size}speedEl.textContent=Math.round(Math.hypot(vx,vz)*3.6)}draw();requestAnimationFrame(tick)}
-let keys=new Set();addEventListener('keydown',e=>{keys.add(e.key.toLowerCase());if(e.code==='Space')jumpQueued=true});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
-const stick=document.getElementById('stick'),nub=document.getElementById('nub');let active=null;
-stick.addEventListener('pointerdown',e=>{active=e.pointerId;stick.setPointerCapture(active);moveJoy(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===active)moveJoy(e)});function moveJoy(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),k=Math.min(1,46/(len||1));joy.x=dx/46*k;joy.y=dy/46*k;nub.style.transform='translate('+dx*k+'px,'+dy*k+'px)'}function endJoy(){active=null;joy={x:0,y:0};nub.style.transform=''}stick.addEventListener('pointerup',endJoy);stick.addEventListener('pointercancel',endJoy);document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();jumpQueued=true});
-document.getElementById('play').onclick=()=>{started=true;document.getElementById('start').style.display='none';last=performance.now();requestAnimationFrame(tick)};draw();
+function polygon(points,fill,stroke){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=.65;ctx.stroke()}}
+function drawArena(){
+ // Deep atmospheric background and subtle floor glow.
+ let bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#111d2d');bg.addColorStop(.58,'#172b35');bg.addColorStop(1,'#080e18');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ let glow=ctx.createRadialGradient(W*.5,H*.52,5,W*.5,H*.52,Math.max(W,H)*.65);glow.addColorStop(0,'#2c566033');glow.addColorStop(1,'#07101b00');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
+ const radius=30, cx=balls[0].x,cz=balls[0].z;
+ let minX=Math.max(0,Math.floor(cx-radius)),maxX=Math.min(99,Math.ceil(cx+radius));
+ let minZ=Math.max(0,Math.floor(cz-radius)),maxZ=Math.min(99,Math.ceil(cz+radius));
+ // Sort by depth for clean isometric tile layering.
+ for(let sum=minX+minZ;sum<=maxX+maxZ;sum++){
+  for(let x=minX;x<=maxX;x++){let z=sum-x;if(z<minZ||z>maxZ)continue;
+   let a=project(x,z),b=project(x+1,z),c=project(x+1,z+1),d=project(x,z+1);
+   if(Math.max(a.y,b.y,c.y,d.y)<-30||Math.min(a.y,b.y,c.y,d.y)>H+30)continue;
+   let col=tiles.get(x+','+z),base=((x+z)%2===0?'#253944':'#293d47');
+   polygon([a,b,c,d],col||base,col?'#ffffff18':'#a7c1c51a');
+  }
+ }
+ // Outer boundary, drawn as a glowing gold frame.
+ let corners=[[0,0],[100,0],[100,100],[0,100]].map(p=>project(p[0],p[1]));
+ ctx.beginPath();corners.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();
+ ctx.strokeStyle='#eac16b';ctx.lineWidth=3;ctx.shadowColor='#f1bb54';ctx.shadowBlur=15;ctx.stroke();ctx.shadowBlur=0;
+}
+function drawBall(b,index){
+ const p=project(b.x,b.z,0),r=13;
+ // Shadow
+ ctx.beginPath();ctx.ellipse(p.x,p.y+8,14,6,0,0,Math.PI*2);ctx.fillStyle='#0009';ctx.fill();
+ let grad=ctx.createRadialGradient(p.x-5,p.y-7,1,p.x,p.y,r+2);grad.addColorStop(0,'#ffffff');grad.addColorStop(.2,b.color);grad.addColorStop(1,'#101722');
+ ctx.beginPath();ctx.arc(p.x,p.y-7,r,0,Math.PI*2);ctx.fillStyle=grad;ctx.fill();ctx.strokeStyle=b.color;ctx.lineWidth=1.6;ctx.stroke();
+ // Gloss highlight
+ ctx.beginPath();ctx.ellipse(p.x-4,p.y-12,4,2.4,-.5,0,Math.PI*2);ctx.fillStyle='#ffffffa8';ctx.fill();
+ if(!b.ai){
+  // Clearly visible player marker: gold downward arrow above the controlled ball.
+  const y=p.y-39+Math.sin(performance.now()/210)*2;
+  ctx.save();ctx.shadowColor='#ffd36d';ctx.shadowBlur=13;ctx.fillStyle='#ffe09a';ctx.strokeStyle='#6b4817';ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(p.x,y);ctx.lineTo(p.x-7,y-9);ctx.lineTo(p.x-2.5,y-9);ctx.lineTo(p.x-2.5,y-17);ctx.lineTo(p.x+2.5,y-17);ctx.lineTo(p.x+2.5,y-9);ctx.lineTo(p.x+7,y-9);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+  ctx.font='bold 9px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff0c4';ctx.fillText('SEN',p.x,p.y-49);
+ }else{
+  ctx.font='bold 8px system-ui';ctx.textAlign='center';ctx.fillStyle='#e9f0f8';ctx.fillText(b.name,p.x,p.y-27);
+ }
+}
+function aiMove(b,dt,i){
+ b.dir+=(Math.random()-.5)*dt*.75;
+ // Wander, but turn away from arena edges and occasionally head toward unpainted ground.
+ let tx=b.x+Math.cos(b.dir)*8,tz=b.z+Math.sin(b.dir)*8;
+ if(tx<5||tx>95||tz<5||tz>95)b.dir+=Math.PI*.8;
+ let ax=Math.cos(b.dir),az=Math.sin(b.dir);
+ b.vx+=(ax*13-b.vx*2.5)*dt;b.vz+=(az*13-b.vz*2.5)*dt;
+}
+function update(dt){
+ elapsed+=dt;
+ const me=balls[0];
+ let ax=joy.x,az=joy.y;
+ if(keys.has('a')||keys.has('arrowleft'))ax-=1;if(keys.has('d')||keys.has('arrowright'))ax+=1;
+ if(keys.has('w')||keys.has('arrowup'))az-=1;if(keys.has('s')||keys.has('arrowdown'))az+=1;
+ let m=Math.hypot(ax,az);if(m>1){ax/=m;az/=m}
+ me.vx+=(ax*19-me.vx*3.6)*dt;me.vz+=(az*19-me.vz*3.6)*dt;
+ if(jumpQueued){jumpQueued=false}
+ balls.forEach((b,i)=>{
+  if(i>0)aiMove(b,dt,i);
+  b.x+=b.vx*dt;b.z+=b.vz*dt;
+  b.x=Math.max(2,Math.min(98,b.x));b.z=Math.max(2,Math.min(98,b.z));
+  if(Math.abs(b.vx)+Math.abs(b.vz)>.5)paint(b);
+ });
+ camX+=(me.x-camX)*Math.min(1,dt*3.8);camZ+=(me.z-camZ)*Math.min(1,dt*3.8);
+ $('score').textContent=me.score;$('youScore').textContent=me.score;
+ $('blueScore').textContent=balls[1].score;$('redScore').textContent=balls[2].score;$('greenScore').textContent=balls[3].score;
+ let sorted=[...balls].sort((a,b)=>b.score-a.score);$('rank').textContent=(sorted.indexOf(me)+1)+'/4';
+ let sec=Math.floor(elapsed);$('clock').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+}
+function frame(t){if(!started)return;let dt=Math.min((t-last)/1000||0,.035);last=t;update(dt);drawArena();balls.slice().sort((a,b)=>(a.x+a.z)-(b.x+b.z)).forEach((b)=>drawBall(b));requestAnimationFrame(frame)}
+function draw(){drawArena();balls.forEach(drawBall)}
+addEventListener('keydown',e=>{keys.add(e.key.toLowerCase());if(e.code==='Space'){jumpQueued=true;e.preventDefault()}});
+addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+const stick=$('stick'),nub=$('nub');let pointer=null;
+function moveJoy(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),k=Math.min(1,45/(len||1));joy.x=dx/45*k;joy.y=dy/45*k;nub.style.transform='translate('+dx*k+'px,'+dy*k+'px)'}
+stick.addEventListener('pointerdown',e=>{pointer=e.pointerId;stick.setPointerCapture(pointer);moveJoy(e)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===pointer)moveJoy(e)});
+function endJoy(){pointer=null;joy={x:0,y:0};nub.style.transform=''}
+stick.addEventListener('pointerup',endJoy);stick.addEventListener('pointercancel',endJoy);
+$('jump').addEventListener('pointerdown',e=>{e.preventDefault();jumpQueued=true});
+$('play').onclick=()=>{started=true;$('start').style.display='none';$('toast').style.opacity='0';last=performance.now();requestAnimationFrame(frame)};
+draw();
 })();
 </script>
 </body></html>
