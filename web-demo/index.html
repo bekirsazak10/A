@@ -29,7 +29,7 @@
 <div id="top">
  <div class="glass brand"><strong>COLOR ARENA</strong><small>FOUR WAY SHOWDOWN</small></div>
  <div class="stats">
-  <div class="glass stat"><b id="score">0</b><span>Alan</span></div>
+  <div class="glass stat"><b id="score">0%</b><span>Alan</span></div>
   <div class="glass stat"><b id="rank">1/4</b><span>Sıra</span></div>
   <div class="glass stat"><b id="clock">00:00</b><span>Süre</span></div>
  </div>
@@ -44,112 +44,95 @@
 <div id="stick"><div id="nub"></div></div><button id="jump">ZIPLA</button>
 <div id="start"><div class="start-card"><div class="logo">COLOR ARENA</div><h1>Alanını<br>ele geçir.</h1><p>100 × 100 arena. Dört farklı köşede dört rakip. Altın okla işaretli top senin kontrolünde.</p><button id="play">ARENA'YA GİR</button></div></div>
 <div id="toast">Rakipler yapay zekâ tarafından kontrol edilir</div>
+<div id="result" style="display:none;position:fixed;inset:0;place-items:center;background:#050912d9;backdrop-filter:blur(12px);z-index:10"><div class="start-card"><div class="logo">COLOR ARENA</div><h1 id="resultTitle">MAÇ BİTTİ</h1><p id="resultText"></p><button id="again" style="width:100%;border:0;border-radius:13px;padding:15px;background:linear-gradient(100deg,#ffe2a0,#d59a3d);font-weight:900;letter-spacing:1px">YENİDEN OYNA</button></div></div>
 <script>
 (()=>{
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const $=id=>document.getElementById(id);
-let W=innerWidth,H=innerHeight,D=1,started=false,last=0,elapsed=0,joy={x:0,y:0},jumpQueued=false;
-const SIZE=100,CELL=1,HALF=SIZE/2,colors=['#f4bd55','#4da9ff','#f06470','#58d69a'];
+let W=innerWidth,H=innerHeight,D=1,started=false,last=0,elapsed=0,joy={x:0,y:0},jumpQueued=false,ended=false;
+const SIZE=100,colors=['#f4bd55','#4da9ff','#f06470','#58d69a'],names=['SEN','MAVİ','KIRMIZI','YEŞİL'];
 const balls=[
- {name:'SEN',x:9,z:9,vx:0,vz:0,color:colors[0],score:0,ai:false,dir:0,jumpY:0,jumpV:0},
- {name:'MAVİ',x:91,z:9,vx:0,vz:0,color:colors[1],score:0,ai:true,dir:1.1},
- {name:'KIRMIZI',x:91,z:91,vx:0,vz:0,color:colors[2],score:0,ai:true,dir:2.5},
- {name:'YEŞİL',x:9,z:91,vx:0,vz:0,color:colors[3],score:0,ai:true,dir:4.1}
+ {id:0,name:names[0],x:9,z:9,vx:0,vz:0,color:colors[0],score:0,ai:false,dir:0,jumpY:0,jumpV:0,trail:[],trailSet:new Set(),power:'',powerTime:0,aiMode:0,think:0},
+ {id:1,name:names[1],x:91,z:9,vx:0,vz:0,color:colors[1],score:0,ai:true,dir:1.1,trail:[],trailSet:new Set(),power:'',powerTime:0,aiMode:1,think:0},
+ {id:2,name:names[2],x:91,z:91,vx:0,vz:0,color:colors[2],score:0,ai:true,dir:2.5,trail:[],trailSet:new Set(),power:'',powerTime:0,aiMode:2,think:0},
+ {id:3,name:names[3],x:9,z:91,vx:0,vz:0,color:colors[3],score:0,ai:true,dir:4.1,trail:[],trailSet:new Set(),power:'',powerTime:0,aiMode:3,think:0}
 ];
-let tiles=new Map(),keys=new Set(),camX=9,camZ=9,camSmooth=0;
+let tiles=new Map(),keys=new Set(),camX=9,camZ=9,pickups=[],pickupClock=0,toastClock=0;
 const key=(x,z)=>Math.floor(x)+','+Math.floor(z);
-function paint(b){let k=key(b.x,b.z);if(!tiles.has(k)||tiles.get(k)!==b.color){tiles.set(k,b.color);b.score++}}
-function resize(){D=Math.min(devicePixelRatio||1,1.25);W=innerWidth;H=innerHeight;canvas.width=W*D;canvas.height=H*D;ctx.setTransform(D,0,0,D,0,0)}
-addEventListener('resize',resize);resize();
-function project(x,z,y=0){
- const scale=Math.max(4.1,Math.min(8.2,Math.min(W/66,H/48)));
- const dx=x-camX,dz=z-camZ;
- // High diagonal/isometric camera, with a subtle perspective depth.
- return {x:W*.5+(dx-dz)*scale*.78,y:H*.51+(dx+dz)*scale*.39-y*scale};
+const cellOwner=(x,z)=>tiles.get(key(x,z));
+function paintCell(x,z,b){if(x<0||z<0||x>=SIZE||z>=SIZE)return;tiles.set(key(x,z),b.id)}
+function pointInPoly(x,y,poly){let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){let a=poly[i],c=poly[j];if(((a.z>y)!==(c.z>y))&&(x<(c.x-a.x)*(y-a.z)/(c.z-a.z)+a.x))inside=!inside}return inside}
+function capture(b){
+ if(b.trail.length<4){b.trail=[];b.trailSet.clear();return}
+ const poly=b.trail.slice(),xs=poly.map(p=>p.x),zs=poly.map(p=>p.z);
+ const minX=Math.max(0,Math.min(...xs)),maxX=Math.min(99,Math.max(...xs)),minZ=Math.max(0,Math.min(...zs)),maxZ=Math.min(99,Math.max(...zs));
+ for(const p of poly)paintCell(p.x,p.z,b);
+ for(let x=minX;x<=maxX;x++)for(let z=minZ;z<=maxZ;z++)if(pointInPoly(x+.5,z+.5,poly))paintCell(x,z,b);
+ b.trail=[];b.trailSet.clear();
 }
+function updateTrail(b){
+ const x=Math.floor(b.x),z=Math.floor(b.z),k=key(x,z),owner=cellOwner(x,z);
+ if(owner===b.id){if(b.trail.length)capture(b);return}
+ if(!b.trailSet.has(k)){b.trailSet.add(k);b.trail.push({x,z})}
+ if(b.trail.length>700){b.trail=[];b.trailSet.clear()}
+}
+function resize(){D=Math.min(devicePixelRatio||1,1.15);W=innerWidth;H=innerHeight;canvas.width=W*D;canvas.height=H*D;ctx.setTransform(D,0,0,D,0,0)}
+addEventListener('resize',resize);resize();
+function project(x,z,y=0){const scale=Math.max(4.1,Math.min(8.2,Math.min(W/66,H/48))),dx=x-camX,dz=z-camZ;return{x:W*.5+(dx-dz)*scale*.78,y:H*.51+(dx+dz)*scale*.39-y*scale}}
 function polygon(points,fill,stroke){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=.65;ctx.stroke()}}
 function drawArena(){
- // Deep atmospheric background and subtle floor glow.
  let bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#111d2d');bg.addColorStop(.58,'#172b35');bg.addColorStop(1,'#080e18');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
  let glow=ctx.createRadialGradient(W*.5,H*.52,5,W*.5,H*.52,Math.max(W,H)*.65);glow.addColorStop(0,'#2c566033');glow.addColorStop(1,'#07101b00');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
- const radius=24, cx=balls[0].x,cz=balls[0].z;
- let minX=Math.max(0,Math.floor(cx-radius)),maxX=Math.min(99,Math.ceil(cx+radius));
- let minZ=Math.max(0,Math.floor(cz-radius)),maxZ=Math.min(99,Math.ceil(cz+radius));
- // Sort by depth for clean isometric tile layering.
- for(let sum=minX+minZ;sum<=maxX+maxZ;sum++){
-  for(let x=minX;x<=maxX;x++){let z=sum-x;if(z<minZ||z>maxZ)continue;
-   let a=project(x,z),b=project(x+1,z),c=project(x+1,z+1),d=project(x,z+1);
-   if(Math.max(a.y,b.y,c.y,d.y)<-30||Math.min(a.y,b.y,c.y,d.y)>H+30)continue;
-   let col=tiles.get(x+','+z),base=((x+z)%2===0?'#253944':'#293d47');
-   polygon([a,b,c,d],col||base,col?'#ffffff18':'#a7c1c51a');
-  }
- }
- // Outer boundary, drawn as a glowing gold frame.
- let corners=[[0,0],[100,0],[100,100],[0,100]].map(p=>project(p[0],p[1]));
- ctx.beginPath();corners.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();
- ctx.strokeStyle='#eac16b';ctx.lineWidth=3;ctx.shadowColor='#f1bb54';ctx.shadowBlur=15;ctx.stroke();ctx.shadowBlur=0;
+ const radius=25,cx=balls[0].x,cz=balls[0].z,minX=Math.max(0,Math.floor(cx-radius)),maxX=Math.min(99,Math.ceil(cx+radius)),minZ=Math.max(0,Math.floor(cz-radius)),maxZ=Math.min(99,Math.ceil(cz+radius));
+ for(let sum=minX+minZ;sum<=maxX+maxZ;sum++)for(let x=minX;x<=maxX;x++){let z=sum-x;if(z<minZ||z>maxZ)continue;let a=project(x,z),b=project(x+1,z),c=project(x+1,z+1),d=project(x,z+1);if(Math.max(a.y,b.y,c.y,d.y)<-30||Math.min(a.y,b.y,c.y,d.y)>H+30)continue;let owner=tiles.get(x+','+z),base=((x+z)%2===0?'#253944':'#293d47');polygon([a,b,c,d],owner===undefined?base:colors[owner],owner===undefined?'#a7c1c51a':'#ffffff24')}
+ let corners=[[0,0],[100,0],[100,100],[0,100]].map(p=>project(p[0],p[1]));ctx.beginPath();corners.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.strokeStyle='#eac16b';ctx.lineWidth=3;ctx.shadowColor='#f1bb54';ctx.shadowBlur=15;ctx.stroke();ctx.shadowBlur=0;
+ for(const b of balls)if(b.trail.length>1){ctx.beginPath();b.trail.forEach((v,i)=>{let p=project(v.x+.5,v.z+.5);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.strokeStyle=colors[b.id];ctx.lineWidth=3;ctx.globalAlpha=.75;ctx.stroke();ctx.globalAlpha=1}
+ for(const p of pickups){let q=project(p.x+.5,p.z+.5);ctx.save();ctx.shadowColor='#ffe18b';ctx.shadowBlur=18;ctx.fillStyle=p.type==='BOMBA'?'#ff806f':p.type==='TURBO'?'#ffe17a':p.type==='KALKAN'?'#75caff':'#c99bff';ctx.beginPath();ctx.arc(q.x,q.y-7,8+Math.sin(performance.now()/180)*1.5,0,Math.PI*2);ctx.fill();ctx.restore()}
 }
-function drawBall(b,index){
- const p=project(b.x,b.z,b.jumpY||0),r=13;
- // Shadow
- ctx.beginPath();ctx.ellipse(p.x,p.y+8,14,6,0,0,Math.PI*2);ctx.fillStyle='#0009';ctx.fill();
- let grad=ctx.createRadialGradient(p.x-5,p.y-7,1,p.x,p.y,r+2);grad.addColorStop(0,'#ffffff');grad.addColorStop(.2,b.color);grad.addColorStop(1,'#101722');
- ctx.beginPath();ctx.arc(p.x,p.y-7,r,0,Math.PI*2);ctx.fillStyle=grad;ctx.fill();ctx.strokeStyle=b.color;ctx.lineWidth=1.6;ctx.stroke();
- // Gloss highlight
+function drawBall(b){
+ const p=project(b.x,b.z,b.jumpY||0),r=13;ctx.beginPath();ctx.ellipse(p.x,p.y+8,14,6,0,0,Math.PI*2);ctx.fillStyle='#0009';ctx.fill();
+ let grad=ctx.createRadialGradient(p.x-5,p.y-7,1,p.x,p.y,r+2);grad.addColorStop(0,'#fff');grad.addColorStop(.2,b.color);grad.addColorStop(1,'#101722');ctx.beginPath();ctx.arc(p.x,p.y-7,r,0,Math.PI*2);ctx.fillStyle=grad;ctx.fill();ctx.strokeStyle=b.color;ctx.lineWidth=1.6;ctx.stroke();
  ctx.beginPath();ctx.ellipse(p.x-4,p.y-12,4,2.4,-.5,0,Math.PI*2);ctx.fillStyle='#ffffffa8';ctx.fill();
- if(!b.ai){
-  // Clearly visible player marker: gold downward arrow above the controlled ball.
-  const y=p.y-39+Math.sin(performance.now()/210)*2;
-  ctx.save();ctx.shadowColor='#ffd36d';ctx.shadowBlur=13;ctx.fillStyle='#ffe09a';ctx.strokeStyle='#6b4817';ctx.lineWidth=1.2;
-  ctx.beginPath();ctx.moveTo(p.x,y);ctx.lineTo(p.x-7,y-9);ctx.lineTo(p.x-2.5,y-9);ctx.lineTo(p.x-2.5,y-17);ctx.lineTo(p.x+2.5,y-17);ctx.lineTo(p.x+2.5,y-9);ctx.lineTo(p.x+7,y-9);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
-  ctx.font='bold 9px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff0c4';ctx.fillText('SEN',p.x,p.y-49);
- }else{
-  ctx.font='bold 8px system-ui';ctx.textAlign='center';ctx.fillStyle='#e9f0f8';ctx.fillText(b.name,p.x,p.y-27);
+ if(!b.ai){const y=p.y-39+Math.sin(performance.now()/210)*2;ctx.save();ctx.shadowColor='#ffd36d';ctx.shadowBlur=13;ctx.fillStyle='#ffe09a';ctx.strokeStyle='#6b4817';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(p.x,y);ctx.lineTo(p.x-7,y-9);ctx.lineTo(p.x-2.5,y-9);ctx.lineTo(p.x-2.5,y-17);ctx.lineTo(p.x+2.5,y-17);ctx.lineTo(p.x+2.5,y-9);ctx.lineTo(p.x+7,y-9);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();ctx.font='bold 9px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff0c4';ctx.fillText('SEN',p.x,p.y-49)}
+ else{ctx.font='bold 8px system-ui';ctx.textAlign='center';ctx.fillStyle='#e9f0f8';ctx.fillText(b.name,p.x,p.y-27)}
+ if(b.powerTime>0){ctx.beginPath();ctx.arc(p.x,p.y-7,19,0,Math.PI*2);ctx.strokeStyle='#fff0a0';ctx.lineWidth=2;ctx.stroke()}
+}
+function aiMove(b,dt){
+ b.think-=dt;if(b.think<=0){b.think=1.1+Math.random()*1.5;
+  if(b.aiMode===1){let target=balls[0];b.dir=Math.atan2(target.z-b.z,target.x-b.x)+(Math.random()-.5)*1.2}
+  else if(b.aiMode===2){b.dir+=Math.PI*.65+(Math.random()-.5)}
+  else {let best=null,bd=999;for(let p of pickups){let d=Math.hypot(p.x-b.x,p.z-b.z);if(d<bd){bd=d;best=p}}if(best)b.dir=Math.atan2(best.z-b.z,best.x-b.x);else b.dir+=(Math.random()-.5)*2}
  }
+ let tx=b.x+Math.cos(b.dir)*8,tz=b.z+Math.sin(b.dir)*8;if(tx<4||tx>96||tz<4||tz>96)b.dir+=Math.PI*.85;
+ let speed=b.power==='TURBO'?36:23;b.vx+=(Math.cos(b.dir)*speed-b.vx*2.5)*dt;b.vz+=(Math.sin(b.dir)*speed-b.vz*2.5)*dt;
 }
-function aiMove(b,dt,i){
- b.dir+=(Math.random()-.5)*dt*.75;
- // Wander, but turn away from arena edges and occasionally head toward unpainted ground.
- let tx=b.x+Math.cos(b.dir)*8,tz=b.z+Math.sin(b.dir)*8;
- if(tx<5||tx>95||tz<5||tz>95)b.dir+=Math.PI*.8;
- let ax=Math.cos(b.dir),az=Math.sin(b.dir);
- b.vx+=(ax*23-b.vx*2.5)*dt;b.vz+=(az*23-b.vz*2.5)*dt;
-}
+function spawnPickup(){const types=['BOMBA','TURBO','KALKAN','MIKNATIS'];pickups.push({x:8+Math.random()*84,z:8+Math.random()*84,type:types[Math.floor(Math.random()*types.length)]})}
+function usePickup(b,p){b.power=p.type;b.powerTime=p.type==='BOMBA'?0:6;if(p.type==='BOMBA'){for(let x=-3;x<=3;x++)for(let z=-3;z<=3;z++)if(x*x+z*z<=10)paintCell(Math.floor(b.x)+x,Math.floor(b.z)+z,b)}if(p.type==='MIKNATIS'){for(let x=-4;x<=4;x++)for(let z=-4;z<=4;z++)if(Math.random()>.25)paintCell(Math.floor(b.x)+x,Math.floor(b.z)+z,b)}}
+function countScores(){for(let b of balls)b.score=0;for(let id of tiles.values())balls[id].score++}
+function finish(){ended=true;started=false;countScores();const sorted=[...balls].sort((a,b)=>b.score-a.score),winner=sorted[0],me=balls[0];$('resultTitle').textContent=winner.id===0?'ZAFER SENİN!':winner.name+' KAZANDI';$('resultText').textContent='Sen: '+(me.score/100)+'% alan · '+winner.name+': '+(winner.score/100)+'% alan. '+(winner.id===0?'Arenanın hâkimi sensin.':'Bir sonraki maçta alanını daha iyi savun.');$('result').style.display='grid'}
 function update(dt){
- elapsed+=dt;
- const me=balls[0];
- let ax=joy.x,az=joy.y;
- if(keys.has('a')||keys.has('arrowleft'))ax-=1;if(keys.has('d')||keys.has('arrowright'))ax+=1;
- if(keys.has('w')||keys.has('arrowup'))az-=1;if(keys.has('s')||keys.has('arrowdown'))az+=1;
- let m=Math.hypot(ax,az);if(m>1){ax/=m;az/=m}
- me.vx+=(ax*31-me.vx*3.2)*dt;me.vz+=(az*31-me.vz*3.2)*dt;
- if(jumpQueued){if(me.jumpY<=0){me.jumpV=8.5}jumpQueued=false}
- if(me.jumpY>0||me.jumpV>0){me.jumpY+=me.jumpV*dt;me.jumpV-=20*dt;if(me.jumpY<=0){me.jumpY=0;me.jumpV=0}}
- balls.forEach((b,i)=>{
-  if(i>0)aiMove(b,dt,i);
-  b.x+=b.vx*dt;b.z+=b.vz*dt;
-  b.x=Math.max(2,Math.min(98,b.x));b.z=Math.max(2,Math.min(98,b.z));
-  if(Math.abs(b.vx)+Math.abs(b.vz)>.5)paint(b);
- });
+ elapsed+=dt;const me=balls[0];let ax=joy.x,az=joy.y;if(keys.has('a')||keys.has('arrowleft'))ax-=1;if(keys.has('d')||keys.has('arrowright'))ax+=1;if(keys.has('w')||keys.has('arrowup'))az-=1;if(keys.has('s')||keys.has('arrowdown'))az+=1;let m=Math.hypot(ax,az);if(m>1){ax/=m;az/=m}
+ let speed=me.power==='TURBO'?46:31;me.vx+=(ax*speed-me.vx*3.2)*dt;me.vz+=(az*speed-me.vz*3.2)*dt;
+ if(jumpQueued){if(me.jumpY<=0)me.jumpV=8.5;jumpQueued=false}if(me.jumpY>0||me.jumpV>0){me.jumpY+=me.jumpV*dt;me.jumpV-=20*dt;if(me.jumpY<=0){me.jumpY=0;me.jumpV=0}}
+ for(const b of balls){if(b.ai)aiMove(b,dt);if(b.powerTime>0){b.powerTime-=dt;if(b.powerTime<=0)b.power=''}b.x=Math.max(2,Math.min(98,b.x+b.vx*dt));b.z=Math.max(2,Math.min(98,b.z+b.vz*dt));if(Math.abs(b.vx)+Math.abs(b.vz)>.5)updateTrail(b);
+  for(let i=pickups.length-1;i>=0;i--)if(Math.hypot(b.x-pickups[i].x,b.z-pickups[i].z)<2.1){usePickup(b,pickups[i]);pickups.splice(i,1);if(!b.ai){$('toast').textContent='GÜÇ ALINDI';toastClock=1.5}}
+ }
+ pickupClock+=dt;if(pickupClock>7&&pickups.length<5){pickupClock=0;spawnPickup()}
  camX+=(me.x-camX)*Math.min(1,dt*3.8);camZ+=(me.z-camZ)*Math.min(1,dt*3.8);
- $('score').textContent=me.score;$('youScore').textContent=me.score;
- $('blueScore').textContent=balls[1].score;$('redScore').textContent=balls[2].score;$('greenScore').textContent=balls[3].score;
- let sorted=[...balls].sort((a,b)=>b.score-a.score);$('rank').textContent=(sorted.indexOf(me)+1)+'/4';
- let sec=Math.floor(elapsed);$('clock').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+ countScores();$('score').textContent=(me.score/100).toFixed(1)+'%';$('youScore').textContent=(me.score/100).toFixed(1)+'%';$('blueScore').textContent=(balls[1].score/100).toFixed(1)+'%';$('redScore').textContent=(balls[2].score/100).toFixed(1)+'%';$('greenScore').textContent=(balls[3].score/100).toFixed(1)+'%';
+ let sorted=[...balls].sort((a,b)=>b.score-a.score);$('rank').textContent=(sorted.indexOf(me)+1)+'/4';let remain=Math.max(0,180-Math.floor(elapsed));$('clock').textContent=String(Math.floor(remain/60)).padStart(2,'0')+':'+String(remain%60).padStart(2,'0');
+ if(toastClock>0){toastClock-=dt;if(toastClock<=0)$('toast').textContent='Rakipler yapay zekâ tarafından kontrol edilir'}
+ if(elapsed>=180)finish();
 }
-function frame(t){if(!started)return;let dt=Math.min((t-last)/1000||0,.035);last=t;update(dt);drawArena();balls.slice().sort((a,b)=>(a.x+a.z)-(b.x+b.z)).forEach((b)=>drawBall(b));requestAnimationFrame(frame)}
+function frame(t){if(!started)return;let dt=Math.min((t-last)/1000||0,.035);last=t;update(dt);drawArena();balls.slice().sort((a,b)=>(a.x+a.z)-(b.x+b.z)).forEach(drawBall);if(started)requestAnimationFrame(frame)}
 function draw(){drawArena();balls.forEach(drawBall)}
-addEventListener('keydown',e=>{keys.add(e.key.toLowerCase());if(e.code==='Space'){jumpQueued=true;e.preventDefault()}});
-addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
-const stick=$('stick'),nub=$('nub');let pointer=null;
-function moveJoy(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),k=Math.min(1,45/(len||1));joy.x=dx/45*k;joy.y=dy/45*k;nub.style.transform='translate('+dx*k+'px,'+dy*k+'px)'}
-stick.addEventListener('pointerdown',e=>{pointer=e.pointerId;stick.setPointerCapture(pointer);moveJoy(e)});
-stick.addEventListener('pointermove',e=>{if(e.pointerId===pointer)moveJoy(e)});
-function endJoy(){pointer=null;joy={x:0,y:0};nub.style.transform=''}
-stick.addEventListener('pointerup',endJoy);stick.addEventListener('pointercancel',endJoy);
-$('jump').addEventListener('pointerdown',e=>{e.preventDefault();jumpQueued=true});
-$('play').onclick=()=>{started=true;$('start').style.display='none';$('toast').style.opacity='0';last=performance.now();requestAnimationFrame(frame)};
-draw();
+function reset(){tiles=new Map();pickups=[];elapsed=0;ended=false;pickupClock=0;for(let i=0;i<balls.length;i++){let b=balls[i];b.x=[9,91,91,9][i];b.z=[9,9,91,91][i];b.vx=b.vz=0;b.score=0;b.trail=[];b.trailSet.clear();b.power='';b.powerTime=0;for(let x=-2;x<=2;x++)for(let z=-2;z<=2;z++)paintCell(Math.floor(b.x)+x,Math.floor(b.z)+z,b)}camX=balls[0].x;camZ=balls[0].z;for(let i=0;i<4;i++)spawnPickup();countScores()}
+addEventListener('keydown',e=>{keys.add(e.key.toLowerCase());if(e.code==='Space'){jumpQueued=true;e.preventDefault()}});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+const stick=$('stick'),nub=$('nub');let pointer=null;function moveJoy(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),k=Math.min(1,45/(len||1));joy.x=dx/45*k;joy.y=dy/45*k;nub.style.transform='translate('+dx*k+'px,'+dy*k+'px)'}
+stick.addEventListener('pointerdown',e=>{pointer=e.pointerId;stick.setPointerCapture(pointer);moveJoy(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===pointer)moveJoy(e)});function endJoy(){pointer=null;joy={x:0,y:0};nub.style.transform=''}stick.addEventListener('pointerup',endJoy);stick.addEventListener('pointercancel',endJoy);$('jump').addEventListener('pointerdown',e=>{e.preventDefault();jumpQueued=true});
+$('play').onclick=()=>{reset();$('start').style.display='none';$('result').style.display='none';$('toast').style.opacity='1';started=true;last=performance.now();requestAnimationFrame(frame)};
+$('again').onclick=()=>{$('result').style.display='none';$('start').style.display='grid';draw()};
+reset();draw();
 })();
 </script>
 </body></html>
